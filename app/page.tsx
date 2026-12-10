@@ -1,0 +1,1 @@
+import Store from './store';export const metadata={title:'Timber Talks — Furniture with a story'};export default function Home(){return <Store page="home"/>}

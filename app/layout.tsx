@@ -1,0 +1,1 @@
+import './globals.css';export const metadata={title:'Timber Talks — Furniture & Interiors',description:'Discover furniture, explore our interior projects and get in touch with Timber Talks, Moratuwa.'};export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}

@@ -1,0 +1,1 @@
+import Admin from '../admin-ui'; export default function Page(){return <Admin/>}

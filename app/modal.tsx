@@ -1,0 +1,3 @@
+'use client';
+import {useEffect,useRef} from 'react';import {X} from 'lucide-react';
+export function Modal({children,close,label}:{children:React.ReactNode;close:()=>void;label:string}){const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{ref.current?.showModal();const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old}},[]);return <dialog ref={ref} onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}} aria-label={label}><button className="close icon" onClick={close} aria-label="Close"><X/></button>{children}</dialog>}

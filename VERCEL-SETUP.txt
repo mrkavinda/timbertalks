@@ -1,0 +1,174 @@
+TIMBER TALKS — VERCEL DEPLOYMENT
+Prepared 9 December 2026
+
+Use Timber-Talks-Vercel-All-Files.zip for Vercel. The previous VPS ZIP is for a
+different hosting setup and should not be deployed to Vercel unchanged.
+
+This edition uses Next.js, Turso (products, categories, settings, reviews and
+admin sessions), and a PUBLIC Vercel Blob store (product photos). It does not
+need your VPS, Docker, Nginx, Cloudflare D1/R2, or ChatGPT login. Cloudflare can
+remain your domain's DNS provider.
+
+1. EXTRACT AND UPLOAD THE SOURCE
+Extract the ZIP. Open timber-talks-vercel; package.json must be visible there.
+Create a private GitHub repository and upload the CONTENTS of that folder.
+Include app/, lib/, public/, scripts/, package.json, package-lock.json,
+next.config.ts, tsconfig.json, postcss.config.mjs and vercel.json.
+Do not upload the ZIP itself, node_modules, .next, .env files or .test-data.
+The supplied archive excludes credentials, tests' runtime data and dependencies.
+
+2. IMPORT INTO VERCEL
+In Vercel, choose Add New > Project and import that GitHub repository.
+Use:
+  Framework: Next.js
+  Root Directory: the folder containing package.json
+  Node.js: 24.x
+  Install command: npm ci
+  Build command: npm run build
+  Output Directory: leave the Next.js default; do not set dist or public
+
+Create the initial deployment to obtain its stable production URL, such as
+https://your-project.vercel.app. Database/admin features are not ready until
+steps 3–6 are complete. This initial deployment is for configuration only.
+
+3. CONNECT A TURSO DATABASE
+Open your Vercel project's Storage/Marketplace integrations. Choose Turso Cloud,
+create or select a database, and connect it to this project for Production.
+The integration should create these server-side environment variables:
+
+  TURSO_DATABASE_URL
+  TURSO_AUTH_TOKEN
+
+Verify those exact names in Project Settings > Environment Variables. If you
+created Turso separately, enter its remote URL and database access token there.
+Use a dedicated database for this website. Tables are created automatically on
+the first database request; no SQL import is required for a new store.
+Integration: https://vercel.com/marketplace/tursocloud/database
+
+4. CONNECT VERCEL BLOB
+In the project's Storage area, create/connect a Vercel Blob store. Select PUBLIC
+access because product photos are public. Connect it to Production. Confirm:
+
+  BLOB_READ_WRITE_TOKEN
+
+The token stays on the server. Only your signed-in administrator can upload
+through the app. Photos are served by Blob; their mapping is stored in Turso.
+Uploads accept JPG, PNG or WebP up to 4 MB each and up to 8 photos per product.
+Reference: https://vercel.com/docs/vercel-blob/server-upload
+
+5. CREATE THE ADMIN LOGIN
+On your computer, install Node.js 24. Open a terminal in timber-talks-vercel:
+
+  node scripts/setup-admin.mjs
+
+Enter the production website URL, your admin email, and a password of at least
+12 characters. The password input is hidden. The tool creates .env.admin with:
+
+  APP_ORIGIN=https://your-project.vercel.app
+  ADMIN_EMAIL=your-email@example.com
+  ADMIN_PASSWORD_HASH=<generated salted hash>
+
+Open .env.admin locally and copy the THREE VALUES into Vercel's Production
+Environment Variables. Do not include surrounding quotes. APP_ORIGIN must match
+the browser's final website origin exactly, with https:// and no trailing slash.
+Use the generated hash for ADMIN_PASSWORD_HASH, not your plaintext password.
+Never upload .env.admin to GitHub or share it in chat. There is no default login.
+
+6. REDEPLOY AND SET UP THE STORE
+Check that all six variables exist in Production:
+  APP_ORIGIN
+  ADMIN_EMAIL
+  ADMIN_PASSWORD_HASH
+  TURSO_DATABASE_URL
+  TURSO_AUTH_TOKEN
+  BLOB_READ_WRITE_TOKEN
+
+Redeploy the project after adding/changing these values or connecting storage.
+Then open https://your-project.vercel.app/admin/login and sign in. Choose
+Set up catalogue once to import editable sample products/categories.
+
+Manage products, categories and settings under /admin. Add your product photos,
+descriptions, subtitles, SKU codes, regular prices and optional sale prices.
+Enter your contact and international WhatsApp numbers under Shop settings.
+Customer submissions appear under Reviews; approve them to publish. Clearly
+labelled dummy reviews disappear when a real review is published.
+
+The app creates the administrator from the configured email/password login.
+Changing ADMIN_PASSWORD_HASH and redeploying invalidates existing sessions.
+
+7. CONNECT YOUR CLOUDFLARE DOMAIN (OPTIONAL)
+First confirm the .vercel.app website works. In Vercel Project Settings > Domains,
+add your domain and choose the primary/canonical domain.
+In Cloudflare DNS, enter the EXACT records Vercel displays for your project.
+Do not reuse the old VPS IP or guess an A/CNAME target. Keep unrelated mail/MX
+records. Set these website records to DNS only (gray cloud) for direct Vercel
+hosting and domain verification. Vercel handles your website's HTTPS certificate.
+You do not need a Cloudflare Origin Certificate or the VPS Nginx configuration.
+
+After Vercel confirms the domain is valid, update APP_ORIGIN to the final domain,
+for example https://example.com, and redeploy. Configure www/other domains to
+redirect to that canonical domain so administrator actions use the same origin.
+
+8. VERIFY THE LIVE DEPLOYMENT
+After setup, test the homepage, shop/category filters, mobile drawer, gallery,
+contact links, and a product page. Sign in, upload a photo, create a product,
+submit a customer review in a separate browser, and approve it in Admin.
+Redeploy once and confirm those records/photos are still present.
+Anonymous users must not be able to modify products or read pending reviews.
+
+9. UPDATES, PREVIEWS AND BACKUPS
+Push code updates to the GitHub production branch to trigger a new deployment.
+Database records and Blob objects remain separate from deployments. Keep both
+storage services; deleting the Vercel deployment is not a database backup.
+Use Turso's backup/export facilities and keep copies of original product photos.
+
+For Preview deployments, use separate database/storage resources and preview
+credentials if you want to test writes. Do not connect experiments to production
+data. Set preview APP_ORIGIN to the preview origin, or omit it in Preview so the
+app uses VERCEL_URL. Production should use its fixed APP_ORIGIN.
+Review the providers' current plans and usage charges before selecting services.
+
+10. TROUBLESHOOTING
+Catalogue unavailable: check Turso URL/token, project connection and environment
+scope, then redeploy. TURSO_DATABASE_URL must be remote on Vercel, not file:.
+Invalid origin: APP_ORIGIN does not exactly match the final URL you are using.
+Photo upload error: confirm Blob is PUBLIC and its read/write token is connected;
+use a JPG/PNG/WebP below 4 MB, then redeploy if the environment changed.
+Login failures: use the exact email and generated password hash. After repeated
+attempts, wait 15 minutes. Reset with the setup tool if necessary, update Vercel,
+and redeploy. The password hash is never a password you should type into login.
+Build error: use Next.js, Node 24.x, npm ci and npm run build. Leave Output
+Directory at its default. Check that the Root Directory contains package.json.
+Deployment Protection prompt: review your Vercel access settings when you are
+ready to make the storefront customer-accessible; admin authentication remains.
+
+ALTERNATIVE: DEPLOY WITHOUT GITHUB
+From the extracted project directory, run npx vercel, sign in and follow the
+project prompts. Connect storage and set variables in Vercel as above. When
+configured, npx vercel --prod deploys production. Keep .env.admin and all tokens
+out of source uploads; .vercelignore excludes local secret files.
+
+LOCAL DEVELOPMENT AND TESTS
+npm ci
+Use Vercel CLI env pull to obtain development-only values in .env.local, or copy
+.env.example and fill in development storage/credentials. For local forms set
+APP_ORIGIN=http://localhost:3000, then run npm run dev.
+Run npm run build and npm run test:vercel for the isolated local libSQL test.
+The test covers login, writes, review moderation, persistence, image redirects
+and error handling. It does not upload to a live Blob store.
+
+PACKAGE CONTENT AND VALIDATION
+Includes all application source, supplied logo, project gallery images, config,
+dependency lockfile, admin setup tool and this guide. It starts with a new store;
+it does not migrate the previous hosted site's database or uploaded photos.
+Some sample product/hero photos and fonts remain external URLs.
+Production build and TypeScript checks passed. Local libSQL integration tests
+passed. Live Turso/Blob connectivity still needs verification after you connect
+your accounts. No Vercel deployment or DNS/account changes were made here.
+
+OFFICIAL REFERENCES
+Git import: https://vercel.com/docs/git
+Environment variables: https://vercel.com/docs/environment-variables
+Turso integration: https://vercel.com/marketplace/tursocloud/database
+Blob: https://vercel.com/docs/vercel-blob/server-upload
+CLI deployment: https://vercel.com/docs/projects/deploy-from-cli

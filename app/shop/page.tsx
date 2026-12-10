@@ -1,0 +1,1 @@
+import Store from "../store";export const metadata={title:"Shop | Timber Talks"};export default function Page(){return <Store page="shop"/>}
